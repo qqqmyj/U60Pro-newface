@@ -323,7 +323,15 @@ if [ "$SELF_INSTALLED" = "0" ] && [ ! -d "$SRC/plugin" ]; then
         if [ -d "${c}plugin" ]; then SRC="${c%/}"; say "NOTE: 以子目录 $SRC 作为包根"; break; fi
     done
 fi
-VER=v0.4.3
+# 安装器落到 $D/VERSION 的版本号；此前硬编码 v0.4.3 导致升级到 v0.4.4 后
+# 设备端仍显示 v0.4.3、且每次「检查更新」都误报有新版本。现与包根 VERSION 同步：
+# 整包安装时优先读 $SRC/VERSION，面板自装（SELF_INSTALLED=1，$SRC 就是 $D）
+# 则用下方固化版本，避免读到设备上残留的旧 VERSION。
+VER=v0.4.4
+if [ "$SELF_INSTALLED" = "0" ] && [ -s "$SRC/VERSION" ]; then
+    _pkgver=$(tr -d '\r\n' < "$SRC/VERSION" 2>/dev/null | head -1)
+    case "$_pkgver" in v[0-9]*|[0-9]*) VER="$_pkgver" ;; esac
+fi
 
 # 官方 1.4.27 basic 屏幕程序（白名单）：只有这个指纹的程序允许安装与启动
 GOOD_SHA=69dd001e560b524ba002fbe8169adae3839826bdfb537a8542df2b8e962e5947

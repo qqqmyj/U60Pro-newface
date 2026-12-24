@@ -5,7 +5,7 @@
 在保留官方屏幕程序的前提下，通过脚本、静态页面与增量补丁给设备加上一整套新界面和工具：
 信号/流量监控、Wi-Fi 中继、广告拦截、内网穿透面板、Mihomo 控制、定时与能耗管理等等。
 
-- 版本：`v0.4.3`（见 [VERSION](VERSION)；变更记录见 [VERSION-NOTE.txt](VERSION-NOTE.txt)）
+- 版本：`v0.4.4`（见 [VERSION](VERSION)；变更记录见 [VERSION-NOTE.txt](VERSION-NOTE.txt)）
 - 许可证：MIT（见 [LICENSE](LICENSE)）
 - 目标设备：中兴 U60 Pro（`MU5250`，Android 侧无关，设备端为 OpenWrt 风格嵌入式 Linux）
 

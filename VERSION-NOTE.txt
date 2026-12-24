@@ -1,5 +1,12 @@
 U60Pro新面孔 v0.4.4（自建公开版）
 
+【v0.4.4 修订 · 安装器版本号同步】
+- 修复 install.sh 里硬编码 VER=v0.4.3：升级安装成功后仍把 v0.4.3 写进
+  /data/plugins/u60pro-devui/VERSION，导致屏幕上「当前版本 / 安装完成」停在
+  v0.4.3、且每次检查更新都误报远端 v0.4.4 可装。
+- 现在整包安装优先读包根 VERSION，面板自装使用随脚本固化的 v0.4.4；
+  同步更新 nf-install.js / nfinst-plugin.txt 的 @plugin-ver 与 README 版本标注。
+
 基于官方 v0.4.3（完全公开版 · 无授权码）定制：
 - 在线更新 / 一键在线安装仓库地址改为 qqqmyj/U60Pro-newface（main 分支）
 - 移除设置页「Q售后群：1134476195」字样
