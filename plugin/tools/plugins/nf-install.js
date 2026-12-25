@@ -29,6 +29,9 @@
 #NFINST_root .ni-bar{margin-top:10px;height:6px;border-radius:4px;background:rgba(127,127,127,.2);overflow:hidden;display:none}
 #NFINST_root .ni-bar.show{display:block}
 #NFINST_root .ni-bar i{display:block;height:6px;border-radius:4px;width:0;background:linear-gradient(90deg,var(--ni-acc),var(--ni-acc2));transition:width .3s}
+#NFINST_root .ni-note{margin-top:10px;padding:8px 10px;border-radius:9px;background:rgba(79,140,255,.08);border:1px solid var(--ni-line);font-size:11px;line-height:1.65;color:var(--ni-sub)}
+#NFINST_root .ni-note-t{font-weight:700;color:#cfe0ff;margin-bottom:3px}
+#NFINST_root .ni-note-c{word-break:break-word}
 #NFINST_root .ni-msg{margin-top:9px;font-size:11px;color:var(--ni-sub);line-height:1.6;word-break:break-all;min-height:14px}
 #NFINST_root .ni-msg.ok{color:#7ef0c0}
 #NFINST_root .ni-msg.bad{color:#ff9a9a}
@@ -89,6 +92,10 @@
       <div class="ni-row"><span class="k">当前版本</span><span class="v" id="ni_cur">-</span></div>
       <div class="ni-row"><span class="k">远端版本</span><span class="v" id="ni_rem">未检测</span></div>
       <div class="ni-row"><span class="k">来源</span><span class="v">闲鱼:爱哭小鬼</span></div>
+    </div>
+    <div class="ni-note">
+      <div class="ni-note-t">更新说明</div>
+      <div class="ni-note-c">本版移除娱乐游戏页与设置页售后QQ群字样；更新源已切至自建公开库，可一键在线安装。安装过程会重启屏幕服务一次，属正常现象。</div>
     </div>
     <div class="ni-btns">
       <button class="ni-btn pri" id="ni_go">一键在线安装</button>
