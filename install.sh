@@ -842,25 +842,16 @@ AWKEOF
         cp -f "$_wsrc" "$D/ui/subpages/$_wf" 2>/dev/null \
             && say "WIFIPAGE-OK 已铺放 $_wf"
     done
-    # (G2) 【v0.3.9.3 新增】娱乐页 04a-play.html 显式铺放。
-    #   背景：娱乐页从 2 张卡扩到 10 张（新增俄罗斯方块/太空射击/2048/陨石躲避/
-    #   推箱子/华容道/五子棋/数字华容道），但 PANEL-ONLY 增量安装不整棵换 $D/ui，
-    #   而旧版 install.sh 里从头到尾没有 04a-play.html 的铺放语句 ——
-    #   结果就是「新二进制装了、娱乐页还是老的 2 张卡」，第 3~10 号入口点了没反应。
-    #   判据用「卡数量」而不是整文件 cmp：设备上用户可能手工调过版式，
-    #   只要已经有 10 个 act:play 入口就视为已是最新，不再覆盖。
-    for _pl in "$SRC/plugin/ui/04a-play.html" "$SRC/ui/04a-play.html"; do
-        [ -f "$_pl" ] || continue
-        mkdir -p "$D/ui" 2>/dev/null
-        _pcn=$(grep -o 'act:play:[0-9]*' "$_pl" 2>/dev/null | sort -u | wc -l)
-        _dcn=$(grep -o 'act:play:[0-9]*' "$D/ui/04a-play.html" 2>/dev/null | sort -u | wc -l)
-        if [ "$_pcn" -ge 10 ] && [ "$_dcn" -lt "$_pcn" ]; then
-            cp -f "$D/ui/04a-play.html" "$D/ui/04a-play.html.bak.pregame" 2>/dev/null
-            cp -f "$_pl" "$D/ui/04a-play.html" 2>/dev/null \
-                && say "PLAYPAGE-OK 娱乐页已更新为 $_pcn 个游戏入口（原 $_dcn 个）"
+    # (G2) 娱乐页 04a-play.html 清理（本定制版已移除娱乐页）。
+    #   源码包里不再提供 04a-play.html；增量安装不整棵换 $D/ui，
+    #   因此若设备上仍残留旧娱乐页，则备份后删除，避免主屏多出一页游戏。
+    if [ ! -f "$SRC/plugin/ui/04a-play.html" ] && [ ! -f "$SRC/ui/04a-play.html" ]; then
+        if [ -f "$D/ui/04a-play.html" ]; then
+            cp -f "$D/ui/04a-play.html" "$D/ui/04a-play.html.bak.removed" 2>/dev/null
+            rm -f "$D/ui/04a-play.html" 2>/dev/null \
+                && say "PLAYPAGE-REMOVED 已移除娱乐页（原文件备份为 04a-play.html.bak.removed）"
         fi
-        break
-    done
+    fi
     # (I) 【v0.3.8.27 回补】新页面的 CSS 必须追加到设备 style.css，否则排版塔。
     #   · wifiset.html / wdevices.html / wpower.html 用的 .card.wfband / .wfband-* / .wfrow
     #     在 ui-extra/v-mband.css；「关于本机」更新卡用的 .nfuprow/.nfupmsg
