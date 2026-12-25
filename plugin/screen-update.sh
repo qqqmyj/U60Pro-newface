@@ -34,7 +34,7 @@ WORK=/tmp/nfupd
 NF_GH_OWNER_REPO="qqqmyj/U60Pro-newface"
 NF_GH_BRANCH="main"
 NF_VERSION_URLS="https://fastly.jsdelivr.net/gh/${NF_GH_OWNER_REPO}@${NF_GH_BRANCH}/VERSION https://cdn.jsdelivr.net/gh/${NF_GH_OWNER_REPO}@${NF_GH_BRANCH}/VERSION https://raw.githubusercontent.com/${NF_GH_OWNER_REPO}/${NF_GH_BRANCH}/VERSION"
-NF_ARCHIVE_URLS="https://codeload.github.com/${NF_GH_OWNER_REPO}/tar.gz/refs/heads/${NF_GH_BRANCH} https://gh-proxy.com/https://github.com/${NF_GH_OWNER_REPO}/archive/refs/heads/${NF_GH_BRANCH}.tar.gz https://ghfast.top/https://github.com/${NF_GH_OWNER_REPO}/archive/refs/heads/${NF_GH_BRANCH}.tar.gz"
+NF_ARCHIVE_URLS="https://codeload.github.com/${NF_GH_OWNER_REPO}/tar.gz/refs/heads/${NF_GH_BRANCH} https://gh-proxy.com/https://github.com/${NF_GH_OWNER_REPO}/archive/refs/heads/${NF_GH_BRANCH}.tar.gz https://cdn.gh-proxy.com/https://github.com/${NF_GH_OWNER_REPO}/archive/refs/heads/${NF_GH_BRANCH}.tar.gz"
 SRC_LIST="${NFUPD_SRC:-http://192.168.0.1:8898}"
 NF_PKG_FALLBACK_PASS="${NF_PKG_FALLBACK_PASS:-UaL0xT5X3guUNekWqvRhU7OQ0rVB}"
 

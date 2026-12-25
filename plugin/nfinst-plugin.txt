@@ -51,7 +51,7 @@
     const ARCHIVE_URLS = [
         `https://codeload.github.com/${REPO}/tar.gz/refs/heads/${BRANCH}`,
         `https://gh-proxy.com/https://github.com/${REPO}/archive/refs/heads/${BRANCH}.tar.gz`,
-        `https://ghfast.top/https://github.com/${REPO}/archive/refs/heads/${BRANCH}.tar.gz`
+        `https://cdn.gh-proxy.com/https://github.com/${REPO}/archive/refs/heads/${BRANCH}.tar.gz`
     ]
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
     const toast = (m, c) => (typeof createToast === 'function' ? createToast(esc(m), c) : null)
@@ -161,7 +161,8 @@
             }
             if (!ok) throw new Error('安装包下载失败' + (last ? '：' + last : ''))
             phase = '正在解包校验…'; paint()
-            const chk = String(await sh(`gzip -t /tmp/nfinst/pkg.tar.gz || echo rc=gz; rm -rf /tmp/nfinst/stage; mkdir -p /tmp/nfinst/stage; tar -xzf /tmp/nfinst/pkg.tar.gz -C /tmp/nfinst/stage || echo rc=tar; T=$(ls /tmp/nfinst/stage 2>/dev/null | head -1); [ -d "/tmp/nfinst/stage/$T" ] && { mv /tmp/nfinst/stage/$T/* /tmp/nfinst/stage/ 2>/dev/null; rmdir /tmp/nfinst/stage/$T 2>/dev/null; }; [ -f /tmp/nfinst/stage/install.sh ] && [ -d /tmp/nfinst/stage/plugin ] && echo STAGE-OK || echo rc=st`, 120000) || '')
+            const chk = String(await sh(`gzip -t /tmp/nfinst/pkg.tar.gz || echo rc=gz; rm -rf /tmp/nfinst/stage; mkdir -p /tmp/nfinst/stage; tar -xzf /tmp/nfinst/pkg.tar.gz -C /tmp/nfinst/stage || echo rc=tar; T=$(ls /tmp/nfinst/stage 2>/dev/null | head -1); [ -d "/tmp/nfinst/stage/$T" ] && { mv /tmp/nfinst/stage/$T/* /tmp/nfinst/stage/ 2>/dev/null; rmdir /tmp/nfinst/stage/$T 2>/dev/null; }; [ -f /tmp/nfinst/stage/install.sh ] && [ -d /tmp/nfinst/stage/plugin ] && { if [ -f /tmp/nfinst/stage/SHA256SUMS ]; then ( cd /tmp/nfinst/stage && sha256sum -c SHA256SUMS >/dev/null 2>&1 ) && echo STAGE-OK || echo rc=sha; else echo STAGE-OK; fi; } || echo rc=st`, 120000) || '')
+            if (/rc=sha/.test(chk)) throw new Error('安装包内容校验失败（SHA256SUMS 不匹配）')
             if (!/STAGE-OK/.test(chk)) throw new Error('安装包解包失败：' + String(chk).replace(/\s+/g, ' ').slice(0, 80))
             phase = '正在安装（服务会重启一次，属正常）…'; paint()
             await sh(`rm -rf /tmp/nfinst/run; mkdir -p /tmp/nfinst/run; : > /tmp/nfinst/run/install.log; cd /tmp/nfinst/stage && nohup sh install.sh --update > /tmp/nfinst/run/install.log 2>&1 </dev/null & echo STARTED`, 30000)
