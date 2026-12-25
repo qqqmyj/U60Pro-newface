@@ -88,7 +88,7 @@
     <div class="ni-rows">
       <div class="ni-row"><span class="k">当前版本</span><span class="v" id="ni_cur">-</span></div>
       <div class="ni-row"><span class="k">远端版本</span><span class="v" id="ni_rem">未检测</span></div>
-      <div class="ni-row"><span class="k">来源</span><span class="v">github.com/${REPO}</span></div>
+      <div class="ni-row"><span class="k">来源</span><span class="v">闲鱼:爱哭小鬼</span></div>
     </div>
     <div class="ni-btns">
       <button class="ni-btn pri" id="ni_go">一键在线安装</button>
