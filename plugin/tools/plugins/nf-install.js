@@ -45,7 +45,8 @@
     const BRANCH = 'main'
     const VERSION_URLS = [
         `https://fastly.jsdelivr.net/gh/${REPO}@${BRANCH}/VERSION`,
-        `https://cdn.jsdelivr.net/gh/${REPO}@${BRANCH}/VERSION`
+        `https://cdn.jsdelivr.net/gh/${REPO}@${BRANCH}/VERSION`,
+        `https://raw.githubusercontent.com/${REPO}/${BRANCH}/VERSION`
     ]
     const ARCHIVE_URLS = [
         `https://codeload.github.com/${REPO}/tar.gz/refs/heads/${BRANCH}`,
@@ -128,7 +129,7 @@
             let got = ''
             for (const u of VERSION_URLS) {
                 try {
-                    const v = String(await sh(`curl -sL --max-time 15 '${u}?t='$(date +%s) | head -c 64`, 25000) || '').trim()
+                    const v = String(await sh(`curl -skL --connect-timeout 10 --max-time 25 '${u}?t='$(date +%s) | head -c 64`, 35000) || '').trim()
                     if (/^v?\d/.test(v)) { got = v.split(/\s/)[0]; break }
                 } catch (e) {}
             }
@@ -152,7 +153,7 @@
             let last = ''
             for (const u of ARCHIVE_URLS) {
                 try {
-                    const out = String(await sh(`curl -fL --connect-timeout 15 --max-time 900 -o /tmp/nfinst/pkg.tar.gz '${u}' 2>/tmp/nfinst/dl.err; echo RC=$?; stat -c %s /tmp/nfinst/pkg.tar.gz 2>/dev/null`, 960000) || '')
+                    const out = String(await sh(`curl -fkL --connect-timeout 15 --max-time 900 -o /tmp/nfinst/pkg.tar.gz '${u}' 2>/tmp/nfinst/dl.err; echo RC=$?; stat -c %s /tmp/nfinst/pkg.tar.gz 2>/dev/null`, 960000) || '')
                     const m = /RC=(\d+)/.exec(out)
                     if (m && m[1] === '0') { ok = u; break }
                     last = (m ? 'curl rc=' + m[1] : '下载失败') + ' ' + out.slice(0, 80)

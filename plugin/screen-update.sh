@@ -33,7 +33,7 @@ WORK=/tmp/nfupd
 # 公开源（无需授权码）：GitHub 仓库源码归档 + jsDelivr 版本文件
 NF_GH_OWNER_REPO="qqqmyj/U60Pro-newface"
 NF_GH_BRANCH="main"
-NF_VERSION_URLS="https://fastly.jsdelivr.net/gh/${NF_GH_OWNER_REPO}@${NF_GH_BRANCH}/VERSION https://cdn.jsdelivr.net/gh/${NF_GH_OWNER_REPO}@${NF_GH_BRANCH}/VERSION"
+NF_VERSION_URLS="https://fastly.jsdelivr.net/gh/${NF_GH_OWNER_REPO}@${NF_GH_BRANCH}/VERSION https://cdn.jsdelivr.net/gh/${NF_GH_OWNER_REPO}@${NF_GH_BRANCH}/VERSION https://raw.githubusercontent.com/${NF_GH_OWNER_REPO}/${NF_GH_BRANCH}/VERSION"
 NF_ARCHIVE_URLS="https://codeload.github.com/${NF_GH_OWNER_REPO}/tar.gz/refs/heads/${NF_GH_BRANCH} https://gh-proxy.com/https://github.com/${NF_GH_OWNER_REPO}/archive/refs/heads/${NF_GH_BRANCH}.tar.gz https://ghfast.top/https://github.com/${NF_GH_OWNER_REPO}/archive/refs/heads/${NF_GH_BRANCH}.tar.gz"
 SRC_LIST="${NFUPD_SRC:-http://192.168.0.1:8898}"
 NF_PKG_FALLBACK_PASS="${NF_PKG_FALLBACK_PASS:-UaL0xT5X3guUNekWqvRhU7OQ0rVB}"
@@ -286,7 +286,7 @@ dl_chunked() {   # $1=url $2=out $3=total(可空) $4=文案前缀(可空)
     _u=$1; _o=$2; _t=${3:-0}; _tag=${4:-正在下载}
     case "$_t" in ''|*[!0-9]*) _t=0 ;; esac
     if [ "$_t" -le 0 ]; then
-        _h=$(curl -sSLI -m 25 "$_u" 2>/dev/null | tr -d '\r' \
+        _h=$(curl -skSLI -m 25 "$_u" 2>/dev/null | tr -d '\r' \
              | awk 'tolower($1)=="content-length:"{print $2}' | tail -1)
         case "$_h" in ''|*[!0-9]*) _h=0 ;; esac
         _t=$_h
@@ -305,7 +305,7 @@ dl_chunked() {   # $1=url $2=out $3=total(可空) $4=文案前缀(可空)
         while [ "$_try" -lt 8 ]; do
             _try=$((_try + 1))
             rm -f "$_o.part"
-            curl -sSL --connect-timeout 10 -m 90 -r "$_have-$_end" \
+            curl -skSL --connect-timeout 10 -m 90 -r "$_have-$_end" \
                  -o "$_o.part" "$_u" 2>/dev/null
             _ps=$(stat -c %s "$_o.part" 2>/dev/null || echo 0)
             case "$_ps" in ''|*[!0-9]*) _ps=0 ;; esac
@@ -346,7 +346,7 @@ online_update() {
     # 1) 取远端版本号（公开源，无需授权）
     _rv=""
     for _u in $NF_VERSION_URLS; do
-        _v=$(curl -sL --max-time 15 "$_u?t=$(date +%s)" 2>/dev/null | head -c 64 | tr -d ' \r\n\t')
+        _v=$(curl -skL --connect-timeout 10 --max-time 25 "$_u?t=$(date +%s)" 2>/dev/null | head -c 64 | tr -d ' \r\n\t')
         case "${_v:-}" in v[0-9]*) _rv="$_v"; break ;; esac
     done
     if [ -z "${_rv:-}" ]; then
