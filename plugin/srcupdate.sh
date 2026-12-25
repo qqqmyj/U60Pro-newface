@@ -59,7 +59,8 @@ if [ "$NAME" = "all" ]; then nf_update_all; exit 0; fi
 
 case "$NAME" in
   steven)
-    URLS="https://ghproxy.net/https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts https://cdn.jsdelivr.net/gh/StevenBlack/hosts@master/hosts"
+    # 2026-12 实测：ghproxy.net 仅 ~6KB/s（25s 只拉 162KB），cdn.gh-proxy.com 4.8s 拉全 2.7MB
+    URLS="https://cdn.gh-proxy.com/https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts https://cdn.jsdelivr.net/gh/StevenBlack/hosts@master/hosts"
     SRC_RAW=$WORK/hosts
     OUT=/data/adblock/steven.conf
     MIN=10000
@@ -73,7 +74,8 @@ case "$NAME" in
     # splash-ads.cdn.unity.cn 这些**开屏广告域名** —— 用户反馈「拦不住开屏广告」。
     # 换成官方 anti-ad.net（国内可达，实测 200 / 108,148 条），格式是纯域名列表，
     # 由下面的 ANTIFMT=plain 分支转成 address=/域名/#。
-    URLS="https://anti-ad.net/domains.txt https://anti-ad.net/domains.txt"
+    # 2026-12 实测：anti-ad.net 直连 ~146KB/s（11~15s），GitHub 镜像同源同内容 1.6s 拉全
+    URLS="https://cdn.gh-proxy.com/https://raw.githubusercontent.com/privacy-protection-tools/anti-AD/master/anti-ad-domains.txt https://raw.githubusercontent.com/privacy-protection-tools/anti-AD/master/anti-ad-domains.txt https://anti-ad.net/domains.txt"
     SRC_RAW=$WORK/antiad.conf
     OUT=/data/adblock/antiad.conf
     ANTIFMT=plain
@@ -83,8 +85,9 @@ case "$NAME" in
   hagezi)
     # hagezi Multi PRO（完整版）—— 官方提供 dnsmasq 原生格式，无需格式转换
     # 备用地址（若主地址失效可切换）：
-    #   adblock 格式 https://ghproxy.net/https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/pro.txt
-    URLS="https://ghproxy.net/https://raw.githubusercontent.com/hagezi/dns-blocklists/main/dnsmasq/pro.txt https://raw.githubusercontent.com/hagezi/dns-blocklists/main/dnsmasq/pro.txt https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/dnsmasq/pro.txt"
+    #   adblock 格式 https://cdn.gh-proxy.com/https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/pro.txt
+    # 2026-12 实测：ghproxy.net ~11KB/s，cdn.gh-proxy.com 6s 拉全 6.7MB
+    URLS="https://cdn.gh-proxy.com/https://raw.githubusercontent.com/hagezi/dns-blocklists/main/dnsmasq/pro.txt https://raw.githubusercontent.com/hagezi/dns-blocklists/main/dnsmasq/pro.txt https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/dnsmasq/pro.txt"
     SRC_RAW=$WORK/hagezi.txt
     OUT=/data/adblock/hagezi.conf
     MIN=50000
@@ -94,9 +97,8 @@ case "$NAME" in
     # AdBlock-CN（Cats-Team AdRules SmartDNS 版）—— 中文广告，dnsmasq 原生格式
     # 【真机故障修复】原先只写 cdn.jsdelivr.net，而国内网络对 jsdelivr 普遍是
     # “Connection reset by peer / 0 字节”，于是点「更新此源」必然报“下载失败（仅 0 字节）”。
-    # 实测本机：jsdelivr=000/0B(被重置)，adrules.top=20s 只拿到 1.2/6.6MB，
-    # ghproxy.net=16.6s 完整拿到 6.65MB —— 故把 ghproxy 放首位，其余作候选，逐个故障转移。
-    URLS="https://ghproxy.net/https://raw.githubusercontent.com/Cats-Team/AdRules/main/smart-dns.conf https://adrules.top/smart-dns.conf https://cdn.jsdelivr.net/gh/Cats-Team/AdRules@main/smart-dns.conf"
+    # 2026-12 实测：ghproxy.net ~10KB/s，cdn.gh-proxy.com 3.8s 拉全 7.38MB，adrules.top 兜底
+    URLS="https://cdn.gh-proxy.com/https://raw.githubusercontent.com/Cats-Team/AdRules/main/smart-dns.conf https://adrules.top/smart-dns.conf https://cdn.jsdelivr.net/gh/Cats-Team/AdRules@main/smart-dns.conf"
     SRC_RAW=$WORK/adrules.txt
     OUT=/data/adblock/awa.conf
     MIN=10000
@@ -131,7 +133,7 @@ try_mirror() {
     URL="$1"
     rm -f "$SRC_RAW"
     # 总大小：部分 CDN 对 HEAD 不返 Content-Length，退回用上次成功大小估算进度
-    TOTAL=$(curl -sI --max-time 10 "$URL" 2>/dev/null | grep -i '^content-length:' | tr -dc '0-9')
+    TOTAL=$(curl -skIL --max-time 10 "$URL" 2>/dev/null | grep -i '^content-length:' | tr -dc '0-9')
     if [ -z "$TOTAL" ] || [ "$TOTAL" = "0" ]; then
         [ -f "$DIR/.size_$NAME" ] && TOTAL=$(cat "$DIR/.size_$NAME" 2>/dev/null | tr -dc '0-9')
     fi
@@ -142,10 +144,14 @@ try_mirror() {
     LAST=0
     STUCK=0
     while [ $i -lt 40 ]; do
-        curl -s -C - --max-time 6 -o "$SRC_RAW" "$URL" 2>/dev/null
+        curl -sk -C - --max-time 8 -o "$SRC_RAW" "$URL" 2>/dev/null
+        _rc=$?
         NOW=$(wc -c "$SRC_RAW" 2>/dev/null | awk '{print $1}')
         [ -z "$NOW" ] && NOW=0
         say download "$NOW" "$TOTAL" "下载中…镜像 $MIRROR_NO/$MIRROR_TOTAL"
+        # curl 正常结束（未被 --max-time 掐断）且字节过阈值 => 整包已拉完，
+        # 无需再等 TOTAL 比对或「连续 3 段无增长」判定（镜像不返 Content-Length 时可省 ~24s）
+        if [ "$_rc" -eq 0 ] && [ "$NOW" -ge "$DLMIN" ]; then return 0; fi
         if [ "$NOW" -ge "$DLMIN" ] && [ "$TOTAL" -gt 0 ] && [ "$NOW" -ge "$TOTAL" ]; then return 0; fi
         if [ "$NOW" -le "$LAST" ]; then
             STUCK=$((STUCK + 1))
@@ -162,7 +168,7 @@ try_mirror() {
     # 兜底：整包一次下（限时 40 秒，不让死镜像无限拖）
     if [ "$SIZE" -lt "$DLMIN" ]; then
         say download "$SIZE" "$TOTAL" "重试整包…镜像 $MIRROR_NO/$MIRROR_TOTAL"
-        curl -s --max-time 40 -o "$SRC_RAW" "$URL" 2>/dev/null
+        curl -sk --max-time 40 -o "$SRC_RAW" "$URL" 2>/dev/null
         SIZE=$(wc -c "$SRC_RAW" 2>/dev/null | awk '{print $1}')
         [ -z "$SIZE" ] && SIZE=0
     fi
@@ -174,7 +180,7 @@ try_mirror() {
             NEED=$(( (TOTAL * 98 + 99) / 100 ))
             j=0
             while [ "$SIZE" -lt "$NEED" ] && [ $j -lt 3 ]; do
-                curl -s -C - --max-time 20 -o "$SRC_RAW" "$URL" 2>/dev/null
+                curl -sk -C - --max-time 20 -o "$SRC_RAW" "$URL" 2>/dev/null
                 SIZE=$(wc -c "$SRC_RAW" 2>/dev/null | awk '{print $1}')
                 [ -z "$SIZE" ] && SIZE=0
                 j=$((j + 1))
