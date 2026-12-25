@@ -1,6 +1,6 @@
 <!-- [KANO_PLUGIN_START] 新面孔UI一键在线安装 -->
 <!-- [KANO_META] sid=新面孔UI一键在线安装;v=0.0.0 -->
-<!-- @plugin-ver:v0.4.4   @compat:0.3.x,1.0.19,1.0.21,1.0.22
+<!-- @plugin-ver:v0.4.3   @compat:0.3.x,1.0.19,1.0.21,1.0.22
      新面孔UI一键在线安装（完全公开版，无需授权码）。
      直接从公开 GitHub 仓库下载源码归档并运行包内 install.sh --update。
      不再有任何授权码输入框、授权服务器校验、下载签名或一机一码绑定。 -->
@@ -38,7 +38,7 @@
 (() => {
     if (document.querySelector('#NFINST_root')) return
     const DEV = '/data/plugins/u60pro-devui'
-    const REPO = 'qqqmyj/U60Pro-newface'
+    const REPO = 'honggeigei/U60Pro-newface'
     const BRANCH = 'main'
     const VERSION_URLS = [
         `https://fastly.jsdelivr.net/gh/${REPO}@${BRANCH}/VERSION`,
@@ -88,7 +88,7 @@
     <div class="ni-rows">
       <div class="ni-row"><span class="k">当前版本</span><span class="v" id="ni_cur">-</span></div>
       <div class="ni-row"><span class="k">远端版本</span><span class="v" id="ni_rem">未检测</span></div>
-      <div class="ni-row"><span class="k">来源</span><span class="v">闲鱼:爱哭小鬼</span></div>
+      <div class="ni-row"><span class="k">来源</span><span class="v">github.com/${REPO}</span></div>
     </div>
     <div class="ni-btns">
       <button class="ni-btn pri" id="ni_go">一键在线安装</button>

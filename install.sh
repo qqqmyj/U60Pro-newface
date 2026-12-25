@@ -323,15 +323,7 @@ if [ "$SELF_INSTALLED" = "0" ] && [ ! -d "$SRC/plugin" ]; then
         if [ -d "${c}plugin" ]; then SRC="${c%/}"; say "NOTE: 以子目录 $SRC 作为包根"; break; fi
     done
 fi
-# 安装器落到 $D/VERSION 的版本号；此前硬编码 v0.4.3 导致升级到 v0.4.4 后
-# 设备端仍显示 v0.4.3、且每次「检查更新」都误报有新版本。现与包根 VERSION 同步：
-# 整包安装时优先读 $SRC/VERSION，面板自装（SELF_INSTALLED=1，$SRC 就是 $D）
-# 则用下方固化版本，避免读到设备上残留的旧 VERSION。
-VER=v0.4.4
-if [ "$SELF_INSTALLED" = "0" ] && [ -s "$SRC/VERSION" ]; then
-    _pkgver=$(tr -d '\r\n' < "$SRC/VERSION" 2>/dev/null | head -1)
-    case "$_pkgver" in v[0-9]*|[0-9]*) VER="$_pkgver" ;; esac
-fi
+VER=v0.4.3
 
 # 官方 1.4.27 basic 屏幕程序（白名单）：只有这个指纹的程序允许安装与启动
 GOOD_SHA=69dd001e560b524ba002fbe8169adae3839826bdfb537a8542df2b8e962e5947
@@ -502,7 +494,7 @@ ui_enhance() {
         # 设备 ui-extra 里没有 → [ -f ] 失败 → continue → style.css 永远补不上，
         # 通知栏就只能用旧定义（缺 .nbbflat/.nbqi → 亮度条压按钮、图标压文字）。
         # 这三个文件必须跟着一起铺，才能保证后续追加有源可用。
-        for f in v-nbar.css v-mband.css v-nfupd.css v-nfx.css v-mmnode.css v064.css v065.css v068.css v069.css v0610.css v0611.css v0613.css v0614.css v0615.css v0616.css v0617.css v0618.css v0619.css v0620.css v0621.css v-btncontrast.css adblock.html mihomo.html mmnode.html; do
+        for f in v-nbar.css v-mband.css v-nfupd.css v-nfx.css v-mmnode.css v064.css v065.css v068.css v069.css v0610.css v0611.css v0613.css v0614.css v0615.css v0616.css v0617.css v0618.css v0619.css v0620.css v0621.css adblock.html mihomo.html mmnode.html; do
             [ -f "$c/$f" ] || continue
             case "$f" in
                 # 【v0.3.8.40 修复 · 状态栏样式源文件永远不刷新】
@@ -1204,20 +1196,6 @@ AWKEOF
             sed -i 's|^body\.wifi { background: transparent; }|body.wifi { background: #15161a; }|' "$C" 2>/dev/null
             sed -i 's|^body\.light\.wifi, body\.dark\.wifi { background: transparent; }|body.dark.wifi { background: #15161a; }\nbody.light.wifi { background: #eceef1; }|' "$C" 2>/dev/null
             say "UIPATCH-CSS WiFi/uplink blue background and white cards removed"
-        fi
-        # NF-BTN-CONTRAST（浅色主题按钮/标签看不清修复）：
-        #   真机 litehtml 对 <a> 的 color:inherit 支持有缺陷，浅底按钮会退化成浅字/白字，
-        #   表现为「广告拦截」页 10分钟/1小时/恢复拦截 与黄色「未拦截」标签几乎看不见。
-        #   这里就地改写：所有 body.light 规则里的 color:inherit → 明确深色 #1b1d22（语义等价），
-        #   并加深黄色标签 .adbt.off 文字；再追加带 !important 的兜底块，双保险。
-        #   用独立标记防重复，已修设备跳过。
-        if ! grep -q 'NF-BTN-CONTRAST-BEGIN' "$C" 2>/dev/null; then
-            sed -i '/^body\.light/ s/color: inherit/color: #1b1d22/g' "$C" 2>/dev/null
-            sed -i 's|body\.light \.adtop \.adbt\.off { background: rgba(200,140,0,\.14);  color: #a07000; }|body.light .adtop .adbt.off { background: rgba(200,140,0,.14);  color: #7a5200; }|' "$C" 2>/dev/null
-            if [ -f "$UE/v-btncontrast.css" ]; then
-                { printf '\n'; cat "$UE/v-btncontrast.css"; } >> "$C" 2>/dev/null
-            fi
-            say "UIPATCH-CSS 浅色主题按钮对比度已修复（inherit→实色 / 黄色标签加深）"
         fi
         # 兜底：某些设备是从更早版本一路增量升上来的，v0614.css 里的 !important 已足够，
         # 但 litehtml 对 !important 支持不完整（且文件里残留 3 处更靠后的旧规则），
