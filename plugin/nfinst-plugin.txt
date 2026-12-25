@@ -38,7 +38,7 @@
 (() => {
     if (document.querySelector('#NFINST_root')) return
     const DEV = '/data/plugins/u60pro-devui'
-    const REPO = 'honggeigei/U60Pro-newface'
+    const REPO = 'qqqmyj/U60Pro-newface'
     const BRANCH = 'main'
     const VERSION_URLS = [
         `https://fastly.jsdelivr.net/gh/${REPO}@${BRANCH}/VERSION`,

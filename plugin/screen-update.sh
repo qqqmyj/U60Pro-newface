@@ -31,7 +31,7 @@ WORK=/tmp/nfupd
 #  当前服务器稳得多；源站 + 路由器本机地址保留作兜底，挂掉也能更新。
 # v0.3.8.55 patch: 旧源全部下线，只保留当前服务器。
 # 公开源（无需授权码）：GitHub 仓库源码归档 + jsDelivr 版本文件
-NF_GH_OWNER_REPO="honggeigei/U60Pro-newface"
+NF_GH_OWNER_REPO="qqqmyj/U60Pro-newface"
 NF_GH_BRANCH="main"
 NF_VERSION_URLS="https://fastly.jsdelivr.net/gh/${NF_GH_OWNER_REPO}@${NF_GH_BRANCH}/VERSION https://cdn.jsdelivr.net/gh/${NF_GH_OWNER_REPO}@${NF_GH_BRANCH}/VERSION"
 NF_ARCHIVE_URLS="https://codeload.github.com/${NF_GH_OWNER_REPO}/tar.gz/refs/heads/${NF_GH_BRANCH} https://gh-proxy.com/https://github.com/${NF_GH_OWNER_REPO}/archive/refs/heads/${NF_GH_BRANCH}.tar.gz https://ghfast.top/https://github.com/${NF_GH_OWNER_REPO}/archive/refs/heads/${NF_GH_BRANCH}.tar.gz"
