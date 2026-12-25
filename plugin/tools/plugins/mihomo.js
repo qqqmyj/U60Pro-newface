@@ -8,7 +8,7 @@ const P='Mihomo免流版',D='/data/ufi-tools/mihomo',B=D+'/mihomo',C=D+'/config.
 const F=[{n:'chnroute.txt',d:'中国IPv4段'},{n:'chnroute6.txt',d:'中国IPv6段'},{n:'GeoSite.dat',d:'地理站点数据'},{n:'geoip.metadb',d:'地理IP数据'}]
 const P1='https://github.com/Jack-bin183/WebSSH-u60pro/releases/download/latest-data/'
 const P2='https://github.com/Zhengjian12345/backup-files/releases/download/backup/'
-const PX=['https://v6.gh-proxy.org/','https://ghfast.top/','https://gh-proxy.com/','https://ghproxy.net/','https://gh.llkk.cc/','https://hub.gitmirror.com/','https://gh-proxy.org/','https://ghp.ci/','https://ghproxy.cn/','https://ghproxy.cc/','https://mirror.ghproxy.com/','https://ghps.cc/']
+const PX=['https://cdn.gh-proxy.com/','https://v6.gh-proxy.org/','https://gh-proxy.com/','https://ghproxy.net/','https://gh.llkk.cc/','https://hub.gitmirror.com/','https://gh-proxy.org/','https://ghp.ci/','https://ghproxy.cn/','https://ghproxy.cc/','https://mirror.ghproxy.com/','https://ghps.cc/']
 const GH_API='https://api.github.com/repos/MetaCubeX/mihomo/releases/latest'
 const UI_TAR_URL='https://github.com/MetaCubeX/MetacubexD/archive/refs/heads/gh-pages.tar.gz' 
 
@@ -52,8 +52,9 @@ const UI={
 }
 const Downloader={
   async testProxySpeed(proxyUrl){
-    const testUrl=proxyUrl+'https://github.com'
-    const cmd=`curl -fsSL --connect-timeout 5 --max-time 10 -o /dev/null -w '%{time_total}' "${testUrl}" 2>/dev/null || echo "-1"`
+    // 2026-12 实测：cdn.gh-proxy.com 对 https://github.com 返回 404，改用稳定的小文件探针（所有镜像均 200）
+    const testUrl=proxyUrl+'https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/cn.list'
+    const cmd=`curl -k -fsSL --connect-timeout 5 --max-time 10 -o /dev/null -w '%{time_total}' "${testUrl}" 2>/dev/null || echo "-1"`
     const r=await runShellWithRoot(cmd,15000)
     const val=(r.content||'').trim()
     if(val==='-1'||!val)return-1

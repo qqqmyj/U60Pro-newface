@@ -3190,8 +3190,18 @@ echo SETOK`, 20000)
                 mmBusy = true; await render()
                 try {
                     const arch = (await sh('uname -m', 8000)).trim() === 'x86_64' ? 'amd64' : 'arm64'
-                    const url = 'https://ghproxy.net/https://github.com/MetaCubeX/mihomo/releases/download/' + YW.cloudVer + '/mihomo-linux-' + arch + '-' + YW.cloudVer + '.gz'
-                                        await sh(`${MMDET}; D=$MM; T=/tmp/nf-kernel.gz; rm -f $T; curl -fsSL --connect-timeout 15 --max-time 300 ${url} -o $T && [ $(stat -c %s $T) -gt 5000000 ] || { cat $T 2>/dev/null | head -c 200; rm -f $T; exit 1; }; gunzip -c $T > $D/mihomo.new && rm -f $T; [ $(stat -c %s $D/mihomo.new) -gt 5000000 ] || { rm -f $D/mihomo.new; exit 1; }; sh $D/mm.sh stop 2>/dev/null; [ -x $D/mihomo ] && cp -a $D/mihomo $D/mihomo.bak; mv $D/mihomo.new $D/mihomo; chmod 755 $D/mihomo; $D/mihomo -v 2>/dev/null | head -1`, 320000)
+                    // 2026-12 实测：ghproxy.net 慢（~6-11KB/s），cdn.gh-proxy.com 3MB/s+；首选高速镜像，直连兜底
+                    const rel = 'https://github.com/MetaCubeX/mihomo/releases/download/' + YW.cloudVer + '/mihomo-linux-' + arch + '-' + YW.cloudVer + '.gz'
+                    const urls = ['https://cdn.gh-proxy.com/' + rel, rel, 'https://gh-proxy.com/' + rel]
+                    let got = false
+                    for (const u of urls) {
+                        try {
+                            await sh(`${MMDET}; T=/tmp/nf-kernel.gz; rm -f $T; curl -k -fsSL --connect-timeout 15 --max-time 300 '${u}' -o $T && [ $(stat -c %s $T) -gt 5000000 ]`, 320000)
+                            got = true; break
+                        } catch (e) {}
+                    }
+                    if (!got) throw new Error('内核下载失败（已尝试 3 个源）')
+                    await sh(`${MMDET}; D=$MM; T=/tmp/nf-kernel.gz; [ $(stat -c %s $T 2>/dev/null || echo 0) -gt 5000000 ] || { cat $T 2>/dev/null | head -c 200; rm -f $T; exit 1; }; gunzip -c $T > $D/mihomo.new && rm -f $T; [ $(stat -c %s $D/mihomo.new) -gt 5000000 ] || { rm -f $D/mihomo.new; exit 1; }; sh $D/mm.sh stop 2>/dev/null; [ -x $D/mihomo ] && cp -a $D/mihomo $D/mihomo.bak; mv $D/mihomo.new $D/mihomo; chmod 755 $D/mihomo; $D/mihomo -v 2>/dev/null | head -1`, 60000)
                     YW.cloudVer = ''; toast('内核已更新，正在重启遥望', 'green')
                     await sh(`${MMDET}; sh $MM/mm.sh start`, 60000).catch(() => {})
                 } catch (e) {
@@ -3237,26 +3247,35 @@ echo SETOK`, 20000)
                 mmBusy = true; await render()
                 try {
                     const D = '/data/plugins/mihomo'
-                    const rawBase = 'https://ghproxy.net/https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/'
-                    const relBase = 'https://ghproxy.net/https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/'
+                    // 2026-12 实测：ghproxy.net 仅 6-11KB/s，cdn.gh-proxy.com 2-4MB/s；高速镜像优先，直连兜底
+                    const rawPath = 'MetaCubeX/meta-rules-dat/meta/geo/geoip/'
+                    const relPath = 'MetaCubeX/meta-rules-dat/releases/download/latest/'
+                    const rawBases = ['https://cdn.gh-proxy.com/https://raw.githubusercontent.com/' + rawPath, 'https://raw.githubusercontent.com/' + rawPath]
+                    const relBases = ['https://cdn.gh-proxy.com/https://github.com/' + relPath, 'https://github.com/' + relPath]
                     // chnroute.txt = 裸 CIDR 列表；chnroute6 从 classical/cn.list 提取 IPv6（剥掉 IP-CIDR, 前缀，mm.sh ipset 直接读）
                     const files = [
                         // cn.list 是 v4（裸 CIDR）+ v6（带冒号）混合：v4 文件滤掉冒号行，v6 文件只留冒号行
-                        ['chnroute.txt', rawBase + 'cn.list', "grep -v ':'", 50000],
-                        ['chnroute6.txt', rawBase + 'cn.list', "grep ':'", 50000],
-                        ['GeoSite.dat', relBase + 'geosite.dat', '', 1000000],
-                        ['geoip.metadb', relBase + 'geoip.metadb', '', 1000000]
+                        ['chnroute.txt', 'raw', 'cn.list', "grep -v ':'", 50000],
+                        ['chnroute6.txt', 'raw', 'cn.list', "grep ':'", 50000],
+                        ['GeoSite.dat', 'rel', 'geosite.dat', '', 1000000],
+                        ['geoip.metadb', 'rel', 'geoip.metadb', '', 1000000]
                     ]
                     let ok = 0, fail = ''
-                    for (const [fn, url, trans, minSize] of files) {
-                        try {
-                            let cmd = `D=${D}; T=$D/.${fn}.dl; N=$D/.${fn}.new; rm -f $T $N; curl -fsSL --connect-timeout 15 --max-time 180 '${url}' -o $T && [ -s $T ] || { rm -f $T; exit 1; }; `
-                            cmd += trans ? `${trans} < $T > $N; ` : `cp -f $T $N; `
-                            cmd += `if [ $(stat -c %s $N 2>/dev/null || echo 0) -gt ${minSize} ]; then mv -f $N $D/${fn}; rm -f $T; else rm -f $T $N; exit 1; fi`
-                            if (fn === 'chnroute6.txt') cmd += ` && [ $(grep -c ':' $D/${fn}) -gt 500 ]`
-                            await sh(cmd, 200000)
-                            ok++
-                        } catch (e) { fail += (fail ? '；' : '') + fn + '：' + e.message }
+                    for (const [fn, kind, tail, trans, minSize] of files) {
+                        const bases = kind === 'raw' ? rawBases : relBases
+                        let done = false, lastErr = ''
+                        for (const base of bases) {
+                            const url = base + tail
+                            try {
+                                let cmd = `D=${D}; T=$D/.${fn}.dl; N=$D/.${fn}.new; rm -f $T $N; curl -k -fsSL --connect-timeout 15 --max-time 180 '${url}' -o $T && [ -s $T ] || { rm -f $T; exit 1; }; `
+                                cmd += trans ? `${trans} < $T > $N; ` : `cp -f $T $N; `
+                                cmd += `if [ $(stat -c %s $N 2>/dev/null || echo 0) -gt ${minSize} ]; then mv -f $N $D/${fn}; rm -f $T; else rm -f $T $N; exit 1; fi`
+                                if (fn === 'chnroute6.txt') cmd += ` && [ $(grep -c ':' $D/${fn}) -gt 500 ]`
+                                await sh(cmd, 200000)
+                                done = true; ok++; break
+                            } catch (e) { lastErr = e.message }
+                        }
+                        if (!done) fail += (fail ? '；' : '') + fn + '：' + lastErr
                     }
                     if (ok === files.length) {
                         await sh(`date +%Y%m%d > /data/plugins/mihomo/data_version.txt`, 8000).catch(() => {})
