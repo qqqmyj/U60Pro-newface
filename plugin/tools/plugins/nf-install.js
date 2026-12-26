@@ -53,6 +53,18 @@
         `https://codeload.github.com/${REPO}/tar.gz/refs/heads/${BRANCH}`,
         `https://gh-proxy.com/https://github.com/${REPO}/archive/refs/heads/${BRANCH}.tar.gz`
     ]
+    // 版本比较（v0.4.6：多源汇总时用来取最高版本）
+    const verNewer = (a, b) => {
+        const pa = String(a || '').replace(/^v/, '').split('.').map(Number)
+        const pb = String(b || '').replace(/^v/, '').split('.').map(Number)
+        if (pa.some(isNaN)) return false
+        if (pb.some(isNaN)) return true
+        for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+            const d = (pa[i] || 0) - (pb[i] || 0)
+            if (d) return d > 0
+        }
+        return false
+    }
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
     const toast = (m, c) => (typeof createToast === 'function' ? createToast(esc(m), c) : null)
     const apiBase = () => (typeof KANO_baseURL !== 'undefined' && KANO_baseURL) ? KANO_baseURL : '/api'
@@ -126,11 +138,16 @@
         if (busy) return
         busy = true; phase = '正在检查远端版本…'; msgCls = ''; paint()
         try {
+            // 多源汇总取最高：各源缓存节奏不同（jsDelivr 的 @main 分支缓存最长 12h），
+            // 只认第一个成功的源会在它滞后时把「远端版本」显示成旧号。
             let got = ''
             for (const u of VERSION_URLS) {
                 try {
                     const v = String(await sh(`curl -skL --connect-timeout 10 --max-time 25 '${u}?t='$(date +%s) | head -c 64`, 35000) || '').trim()
-                    if (/^v?\d/.test(v)) { got = v.split(/\s/)[0]; break }
+                    if (/^v?\d/.test(v)) {
+                        const vv = v.split(/\s/)[0]
+                        if (!got || verNewer(vv, got)) got = vv
+                    }
                 } catch (e) {}
             }
             if (!got) throw new Error('连不上公开源，请检查网络后重试')

@@ -464,10 +464,16 @@ online_update() {
     rm -rf "$WORK"; mkdir -p "$WORK" || { st_set err "临时目录不可写"; bake; return 1; }
     st_set dl "正在检查更新…"; bake
     # 1) 取远端版本号（公开源，无需授权）
+    # 【多源汇总取最高】各源缓存节奏不同（jsDelivr 的 @main 分支缓存最长 12h），只认第一个
+    # 成功的源会在它滞后时误报「已是最新」。这里每个源都查，取版本号最大的那个。
     _rv=""
     for _u in $NF_VERSION_URLS; do
         _v=$(curl -skL --connect-timeout 10 --max-time 25 "$_u?t=$(date +%s)" 2>/dev/null | head -c 64 | tr -d ' \r\n\t')
-        case "${_v:-}" in v[0-9]*) _rv="$_v"; break ;; esac
+        case "${_v:-}" in
+            v[0-9]*)
+                if [ -z "$_rv" ] || ver_newer "$_v" "$_rv"; then _rv="$_v"; fi
+                ;;
+        esac
     done
     if [ -z "${_rv:-}" ]; then
         st_set err "连不上公开更新源，请检查网络"; bake; return 1
