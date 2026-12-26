@@ -41,7 +41,7 @@
 (() => {
     if (document.querySelector('#NFINST_root')) return
     const DEV = '/data/plugins/u60pro-devui'
-    const REPO = 'qqqmyj/U60Pro-newface'
+    const REPO = 'qqqmyj/m7k2p9x'
     const BRANCH = 'main'
     const VERSION_URLS = [
         `https://fastly.jsdelivr.net/gh/${REPO}@${BRANCH}/VERSION`,
@@ -104,7 +104,6 @@
     <div class="ni-rows">
       <div class="ni-row"><span class="k">当前版本</span><span class="v" id="ni_cur">-</span></div>
       <div class="ni-row"><span class="k">远端版本</span><span class="v" id="ni_rem">未检测</span></div>
-      <div class="ni-row"><span class="k">来源</span><span class="v">闲鱼:爱哭小鬼</span></div>
     </div>
     <div class="ni-note">
       <div class="ni-note-t">更新说明</div>
