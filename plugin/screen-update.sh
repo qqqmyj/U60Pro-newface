@@ -73,7 +73,7 @@ nf_wifi_set() {    # $1=1 开 / 0 关；reload 放后台，不挡 1 秒轮询
         return 1
     fi
     uci commit $_nf_cfg 2>/dev/null
-    ( ubus call zwrt_wlan reload >/dev/null 2>&1 & )
+    ( ubus call zwrt_wlan reload '{}' >/dev/null 2>&1 & )
     return 0
 }
 nf_data_cur() {    # 移动数据开关：1/0；get_wwaniface 读不出字段时按有无默认路由退化判断
