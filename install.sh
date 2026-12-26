@@ -2521,6 +2521,13 @@ fi
 # 【v0.3.8.49 黑屏修复】安装结束（无论成功失败）必须摘掉暂停标记，
 # 让 guard.sh 恢复正常守护：屏幕若崩了要能自动拉起来。
 nf_ui_resume
+# 屏幕更新桥已在跑时用的是 /tmp/u60pro-nfupd.sh 里的旧副本；仅替换
+# $D/screen-update.sh 不会生效（原来要重启设备才加载新逻辑）。这里显式重启它。
+if [ -x "$D/screen-update.sh" ]; then
+    sh "$D/screen-update.sh" stop >/dev/null 2>&1
+    sh "$D/screen-update.sh" start >/dev/null 2>&1
+    say "SCREENUPD-RESTART 屏幕更新桥已重启（加载新脚本）"
+fi
 
 print_diag
 exit 0
