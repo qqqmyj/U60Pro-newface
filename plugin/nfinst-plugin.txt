@@ -49,9 +49,9 @@
         `https://raw.githubusercontent.com/${REPO}/${BRANCH}/VERSION`
     ]
     const ARCHIVE_URLS = [
+        `https://cdn.gh-proxy.com/https://github.com/${REPO}/archive/refs/heads/${BRANCH}.tar.gz`,
         `https://codeload.github.com/${REPO}/tar.gz/refs/heads/${BRANCH}`,
-        `https://gh-proxy.com/https://github.com/${REPO}/archive/refs/heads/${BRANCH}.tar.gz`,
-        `https://cdn.gh-proxy.com/https://github.com/${REPO}/archive/refs/heads/${BRANCH}.tar.gz`
+        `https://gh-proxy.com/https://github.com/${REPO}/archive/refs/heads/${BRANCH}.tar.gz`
     ]
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
     const toast = (m, c) => (typeof createToast === 'function' ? createToast(esc(m), c) : null)
@@ -153,7 +153,7 @@
             let last = ''
             for (const u of ARCHIVE_URLS) {
                 try {
-                    const out = String(await sh(`curl -fkL --connect-timeout 15 --max-time 900 -o /tmp/nfinst/pkg.tar.gz '${u}' 2>/tmp/nfinst/dl.err; echo RC=$?; stat -c %s /tmp/nfinst/pkg.tar.gz 2>/dev/null`, 960000) || '')
+                    const out = String(await sh(`curl -fkL --connect-timeout 10 --max-time 240 -o /tmp/nfinst/pkg.tar.gz '${u}' 2>/tmp/nfinst/dl.err; echo RC=$?; stat -c %s /tmp/nfinst/pkg.tar.gz 2>/dev/null`, 960000) || '')
                     const m = /RC=(\d+)/.exec(out)
                     if (m && m[1] === '0') { ok = u; break }
                     last = (m ? 'curl rc=' + m[1] : '下载失败') + ' ' + out.slice(0, 80)
