@@ -20,6 +20,126 @@
 set -u
 D=/data/plugins/u60pro-devui
 PAGE="$D/ui/subpages/sys.html"
+# ── 【低功耗联动】息屏（背光=0）且无任何无线/USB 客户端 ──
+# 任一条件读不到 / 命令缺失一律返回「非空闲」(1)，异常时保持原行为。
+nf_idle() {
+    _nf_b=$(cat /sys/class/leds/led:lcd/brightness 2>/dev/null | tr -dc '0-9')
+    case "$_nf_b" in ''|*[!0-9]*) return 1 ;; esac
+    [ "$_nf_b" -eq 0 ] || return 1
+    _nf_iw=/usr/sbin/iw
+    [ -x "$_nf_iw" ] || _nf_iw=$(which iw 2>/dev/null)
+    [ -n "$_nf_iw" ] || return 1
+    for _nf_w in wlan0 wlan1 wlan2 wlan3; do
+        [ -d "/sys/class/net/$_nf_w" ] || continue
+        "$_nf_iw" dev "$_nf_w" station dump 2>/dev/null | grep -q '^Station' && return 1
+    done
+    for _nf_n in rndis0 ecm0; do
+        [ "$(cat "/sys/class/net/$_nf_n/carrier" 2>/dev/null)" = "1" ] && return 1
+    done
+    return 0
+}
+
+# ── 【休眠断网】按屏幕「省电 > WiFi 休眠」(devui.conf wifi_sleep_min 分钟) 执行 ──
+# 屏幕程序只把这个值存进 devui.conf、从来没人执行；这里补上官方语义：
+#   息屏且没有任何 WiFi/USB 客户端持续到设定分钟数 → 关 WiFi 总开关 + 关移动数据；
+#   亮屏（背光>0）或 USB 网卡接入 → 立即恢复。
+# 状态文件 /data/.nf-wifisleep 记录「哪些是我们关的」：只恢复自己关的，用户手动关的不碰。
+# 放 /data 且不在 $D 里面：既扛「休眠中重启/断电」，也躲开 install.sh 更新时整目录切换把它删掉。
+# 关闭/打开沿用屏幕程序与后台插件同一套接口：
+#   WiFi  : uci wireless.zte_mbb.wifi_onoff(0/1) + uci commit wireless + ubus zwrt_wlan reload
+#   数据  : ubus zwrt_data set_wwaniface {"enable":0/1,"source_module":"WEBUI","cid":1}
+NFWS_STATE=/data/.nf-wifisleep
+NFWS_SINCE=0
+nf_sleep_min() {   # 分钟；没写按屏幕程序默认 30；0 = 从不休眠
+    _nf_m=$(sed -n 's/^wifi_sleep_min=//p' "$D/devui.conf" 2>/dev/null | head -1 | tr -dc '0-9')
+    [ -n "$_nf_m" ] || _nf_m=30
+    echo "$_nf_m"
+}
+nf_wifi_cur() {    # WiFi 总开关当前值（1/0/空），兼容两代 uci 键名
+    _nf_c=$(uci -q get wireless.zte_mbb.wifi_onoff 2>/dev/null)
+    [ -n "$_nf_c" ] || _nf_c=$(uci -q get zte_mbb.wifi.wifi_onoff 2>/dev/null)
+    echo "$_nf_c"
+}
+nf_wifi_set() {    # $1=1 开 / 0 关；reload 放后台，不挡 1 秒轮询
+    if uci -q get wireless.zte_mbb.wifi_onoff >/dev/null 2>&1; then
+        uci set wireless.zte_mbb.wifi_onoff=$1 2>/dev/null || return 1
+        uci -q get wireless.zte_mbb.wifi_onoff_by_user >/dev/null 2>&1 \
+            && uci set wireless.zte_mbb.wifi_onoff_by_user=$1 2>/dev/null
+        _nf_cfg=wireless
+    elif uci -q get zte_mbb.wifi.wifi_onoff >/dev/null 2>&1; then
+        uci set zte_mbb.wifi.wifi_onoff=$1 2>/dev/null || return 1
+        _nf_cfg=zte_mbb
+    else
+        return 1
+    fi
+    uci commit $_nf_cfg 2>/dev/null
+    ( ubus call zwrt_wlan reload >/dev/null 2>&1 & )
+    return 0
+}
+nf_data_cur() {    # 移动数据开关：1/0；get_wwaniface 读不出字段时按有无默认路由退化判断
+    _nf_j=$(ubus -t 3 call zwrt_data get_wwaniface '{"source_module":"WEBUI","cid":1}' 2>/dev/null)
+    _nf_d=$(printf '%s' "$_nf_j" | tr -d ' \t\r\n' | grep -o '"enable":[01]' | head -1 | tr -dc '01')
+    if [ -z "$_nf_d" ]; then
+        if ip route 2>/dev/null | grep -q '^default .*rmnet'; then _nf_d=1; else _nf_d=0; fi
+    fi
+    echo "$_nf_d"
+}
+nf_data_set() {    # $1=1 开 / 0 关
+    ubus -t 10 call zwrt_data set_wwaniface "{\"enable\":$1,\"source_module\":\"WEBUI\",\"cid\":1}" >/dev/null 2>&1
+}
+nf_ws_wakecheck() {   # 0=该唤醒（亮屏 / USB 网卡接入）；背光读不到也按唤醒，不能一直睡着
+    _nf_b=$(cat /sys/class/leds/led:lcd/brightness 2>/dev/null | tr -dc '0-9')
+    case "$_nf_b" in ''|*[!0-9]*) return 0 ;; esac
+    [ "$_nf_b" -gt 0 ] && return 0
+    for _nf_n in rndis0 ecm0; do
+        [ "$(cat /sys/class/net/$_nf_n/carrier 2>/dev/null)" = "1" ] && return 0
+    done
+    return 1
+}
+nf_ws_enter() {    # 进休眠：关 WiFi + 关移动数据，记下「哪些是我们关的」
+    _nf_w=$(nf_wifi_cur); _nf_wm=0
+    if [ "$_nf_w" = "1" ]; then nf_wifi_set 0 && _nf_wm=1; fi
+    _nf_d=$(nf_data_cur); _nf_dm=0
+    if [ "$_nf_d" = "1" ]; then nf_data_set 0 && _nf_dm=1; fi
+    if [ "$_nf_wm" = 1 ] || [ "$_nf_dm" = 1 ]; then
+        printf 'NFWS_WIFI=%s\nNFWS_DATA=%s\n' "$_nf_wm" "$_nf_dm" > "$NFWS_STATE" 2>/dev/null
+        say "wifi-sleep: enter wifi=$_nf_wm data=$_nf_dm"
+    else
+        say "wifi-sleep: nothing to switch (wifi=${_nf_w:--} data=${_nf_d:--})"
+    fi
+    NFWS_SINCE=0
+}
+nf_ws_wake() {     # 唤醒：只恢复我们关掉的那部分
+    _nf_ww=$(sed -n 's/^NFWS_WIFI=//p' "$NFWS_STATE" 2>/dev/null | tr -dc '01')
+    _nf_dd=$(sed -n 's/^NFWS_DATA=//p' "$NFWS_STATE" 2>/dev/null | tr -dc '01')
+    rm -f "$NFWS_STATE" 2>/dev/null
+    [ "${_nf_ww:-0}" = 1 ] && nf_wifi_set 1
+    [ "${_nf_dd:-0}" = 1 ] && nf_data_set 1
+    NFWS_SINCE=0
+    say "wifi-sleep: wake wifi=${_nf_ww:-0} data=${_nf_dd:-0}"
+}
+nf_ws_boot() {    # 开机/进程重启：上次休眠还没唤醒（断电/重启）就把 WiFi/数据还回去
+    if [ -f "$NFWS_STATE" ]; then
+        say "wifi-sleep: left-over state found, recover"
+        nf_ws_wake
+    fi
+}
+nf_ws_tick() {
+    if [ -f "$NFWS_STATE" ]; then
+        if nf_ws_wakecheck; then nf_ws_wake; fi
+        return 0
+    fi
+    if [ "${_idle_on:-0}" != 1 ]; then NFWS_SINCE=0; return 0; fi
+    _nf_now=$(date +%s)
+    # 首次进入空闲记起点；系统时间回拨（NTP 校时）时重记，避免永远等不到
+    [ "${NFWS_SINCE:-0}" -gt 0 ] || NFWS_SINCE=$_nf_now
+    [ "$NFWS_SINCE" -gt "$_nf_now" ] && NFWS_SINCE=$_nf_now
+    _nf_lim=$(nf_sleep_min)
+    if [ "$_nf_lim" -gt 0 ] && [ $((_nf_now - NFWS_SINCE)) -ge $((_nf_lim * 60)) ]; then
+        nf_ws_enter
+    fi
+}
+
 LOG=/tmp/u60pro-devui.log
 PID=/tmp/u60pro-nfupd.pid
 SELF=/tmp/u60pro-nfupd.sh
@@ -468,14 +588,24 @@ quick_check() {
 run() {
     echo $$ > "$PID"
     say "start pid=$$"
+    nf_ws_boot
     bake
     off=0
     [ -f "$LOG" ] && off=$(wc -c < "$LOG" 2>/dev/null)
     [ -n "${off:-}" ] || off=0
     i=0
+    _idle_n=0
+    _idle_on=0
     while :; do
-        sleep 1
+        # 【低功耗联动】息屏且无客户端：降到 3 秒轮询（每 3 轮复核一次，避免频繁调 iw）
+        if [ "$_idle_n" -le 0 ]; then
+            if nf_idle; then _idle_on=1; else _idle_on=0; fi
+            _idle_n=3
+        fi
+        _idle_n=$((_idle_n - 1))
+        if [ "$_idle_on" = 1 ]; then sleep 3; else sleep 1; fi
         i=$((i + 1))
+        nf_ws_tick     # 【休眠断网】到点关 WiFi/移动数据；亮屏立即恢复
         if [ -f "$LOG" ]; then
             sz=$(wc -c < "$LOG" 2>/dev/null); [ -n "${sz:-}" ] || sz=0
             if [ "$sz" -lt "$off" ]; then off=0; fi

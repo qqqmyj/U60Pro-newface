@@ -31,6 +31,25 @@
 # 3) tlpd restart 只影响数据呼叫，不动 WiFi / 屏幕 / 广告拦截。
 # 4) 全程幂等，可重复执行。
 
+# ── 【低功耗联动】息屏（背光=0）且无任何无线/USB 客户端 ──
+# 任一条件读不到 / 命令缺失一律返回「非空闲」(1)，异常时保持原行为。
+nf_idle() {
+    _nf_b=$(cat /sys/class/leds/led:lcd/brightness 2>/dev/null | tr -dc '0-9')
+    case "$_nf_b" in ''|*[!0-9]*) return 1 ;; esac
+    [ "$_nf_b" -eq 0 ] || return 1
+    _nf_iw=/usr/sbin/iw
+    [ -x "$_nf_iw" ] || _nf_iw=$(which iw 2>/dev/null)
+    [ -n "$_nf_iw" ] || return 1
+    for _nf_w in wlan0 wlan1 wlan2 wlan3; do
+        [ -d "/sys/class/net/$_nf_w" ] || continue
+        "$_nf_iw" dev "$_nf_w" station dump 2>/dev/null | grep -q '^Station' && return 1
+    done
+    for _nf_n in rndis0 ecm0; do
+        [ "$(cat "/sys/class/net/$_nf_n/carrier" 2>/dev/null)" = "1" ] && return 1
+    done
+    return 0
+}
+
 LOG=/tmp/u60netdog.log
 
 say() {
@@ -142,11 +161,17 @@ COOL_FILE=/tmp/.u60netdog.cool
 FAILS=$(cat "$FAILS_FILE" 2>/dev/null | tr -dc '0-9'); [ -z "$FAILS" ] && FAILS=0
 NOW=$(date +%s)
 
+# 休眠断网期间：WiFi/数据是我们主动关的，别把 carrier-down 当故障去重启 tlpd
+[ -f /data/.nf-wifisleep ] && exit 0
+
 # 冷却中直接退出（由 guard.sh 定期再调）
 COOL=$(cat "$COOL_FILE" 2>/dev/null | tr -dc '0-9')
 if [ -n "$COOL" ] && [ "$NOW" -lt "$COOL" ]; then
     exit 0
 fi
+
+# 【低功耗联动】息屏且无客户端：跳过本轮外网探测，避免 ping 把移动数据/基带拉活
+if nf_idle; then exit 0; fi
 
 STATE=$(check_link)
 RC=$?
