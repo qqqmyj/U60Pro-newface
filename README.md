@@ -34,7 +34,7 @@ sh install.sh --with-binary                # 同时替换屏幕二进制（默�
 - 设备管理：SIM 槽位、IMEI、工作模式、电源、屏幕与锁屏小组件
 - 系统：关于本机、应用与插件、日志、AT 指令
 - 广告拦截、Mihomo 免流、中兴云控解除、查找设备等扩展子页
-- 电源菜单：长按电源键底部新增「重启至 OpenWrt」（设备上装有 openwrt-Mu5250 / `/data/openwrt-custom` 时生效，点一下即执行 `u60-bootctl persistent && reboot`）
+- 电源菜单：长按电源键底部新增「重启至 OpenWrt」（设备上装有 openwrt-Mu5250 / `/data/openwrt-custom` 时才显示，未装自动隐藏；点一下即执行 `u60-bootctl persistent && reboot`）
 
 界面是纯静态 HTML + CSS，模板占位符由屏幕程序渲染，不依赖浏览器引擎。
 

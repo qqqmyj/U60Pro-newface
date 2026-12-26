@@ -601,6 +601,31 @@ owrt_switch() {
     ( sleep 1; /sbin/reboot 2>/dev/null || reboot 2>/dev/null || /sbin/reboot -f ) >/dev/null 2>&1 &
 }
 
+# ── 菜单按钮按需显示 ──────────────────────────────────────────────────────
+# 没装 OpenWrt（/data/openwrt-custom/bin/u60-bootctl 不存在/不可执行）时，长按电源菜单
+# 里不显示「重启至 OpenWrt」整行，避免点了毫无反应被当成按钮坏了；装了以后自动补回。
+# 幂等：文件状态已正确就不写盘，避免屏幕反复刷新。
+OWRT_MENU="$D/ui/menu.html"
+OWRT_MENU_LINE='    <div class="pwo"><a class="owrt" href="act:owrt:go">重启至 OpenWrt</a></div>'
+nf_owrt_menu() {
+    [ -f "$OWRT_MENU" ] || return 0
+    if [ -x "$OWRT_CTL" ]; then
+        grep -q 'act:owrt:go' "$OWRT_MENU" 2>/dev/null && return 0
+        # 已装 OpenWrt 但页面没按钮：在 {{QBMENU}} 行前补回（用 index() 避开 awk 正则转义坑）
+        awk -v line="$OWRT_MENU_LINE" \
+            'index($0,"{{QBMENU}}") && !done { print line; done=1 } { print }' \
+            "$OWRT_MENU" > "$OWRT_MENU.nfowrt.$$" 2>/dev/null \
+            && mv -f "$OWRT_MENU.nfowrt.$$" "$OWRT_MENU" 2>/dev/null \
+            && say "owrt-ui: show button"
+    else
+        grep -q 'act:owrt:go' "$OWRT_MENU" 2>/dev/null || return 0
+        grep -v 'act:owrt:go' "$OWRT_MENU" > "$OWRT_MENU.nfowrt.$$" 2>/dev/null \
+            && mv -f "$OWRT_MENU.nfowrt.$$" "$OWRT_MENU" 2>/dev/null \
+            && say "owrt-ui: hide button"
+    fi
+    return 0
+}
+
 quick_check() {
     [ -f "$ST" ] || return 0
     _age=$(( $(date +%s) - $(stat -c %Y "$ST" 2>/dev/null || echo 0) ))
@@ -613,6 +638,7 @@ run() {
     echo $$ > "$PID"
     say "start pid=$$"
     nf_ws_boot
+    nf_owrt_menu
     bake
     off=0
     [ -f "$LOG" ] && off=$(wc -c < "$LOG" 2>/dev/null)
@@ -651,7 +677,7 @@ run() {
             fi
         fi
         # 每 20 秒刷新一次页面状态（下载/安装可能跑很久，让用户看到进度）
-        [ $((i % 20)) -eq 0 ] && bake
+        if [ $((i % 20)) -eq 0 ]; then bake; nf_owrt_menu; fi
     done
 }
 

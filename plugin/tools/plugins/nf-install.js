@@ -96,7 +96,7 @@
     </div>
     <div class="ni-note">
       <div class="ni-note-t">更新说明</div>
-      <div class="ni-note-c">本版新增：长按电源键菜单里的「重启至 OpenWrt」（设备装有 openwrt-Mu5250 时生效），并延续 WiFi 休眠自动断网、息屏轮询降频与安装完成后自动重载更新桥。</div>
+      <div class="ni-note-c">本版新增：长按电源键菜单里的「重启至 OpenWrt」（设备装有 openwrt-Mu5250 时才显示，未装自动隐藏），并延续 WiFi 休眠自动断网、息屏轮询降频与安装完成后自动重载更新桥。</div>
     </div>
     <div class="ni-btns">
       <button class="ni-btn pri" id="ni_go">一键在线安装</button>
