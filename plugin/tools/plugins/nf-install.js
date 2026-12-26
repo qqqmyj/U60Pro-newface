@@ -1,6 +1,6 @@
 <!-- [KANO_PLUGIN_START] 新面孔UI一键在线安装 -->
 <!-- [KANO_META] sid=新面孔UI一键在线安装;v=0.0.0 -->
-<!-- @plugin-ver:v0.4.4   @compat:0.3.x,1.0.19,1.0.21,1.0.22
+<!-- @plugin-ver:v0.4.5   @compat:0.3.x,1.0.19,1.0.21,1.0.22
      新面孔UI一键在线安装（完全公开版，无需授权码）。
      直接从公开 GitHub 仓库下载源码归档并运行包内 install.sh --update。
      不再有任何授权码输入框、授权服务器校验、下载签名或一机一码绑定。 -->
@@ -96,7 +96,7 @@
     </div>
     <div class="ni-note">
       <div class="ni-note-t">更新说明</div>
-      <div class="ni-note-c">本版移除娱乐游戏页与设置页售后QQ群字样；更新源已切至自建公开库，可一键在线安装。安装过程会重启屏幕服务一次，属正常现象。</div>
+      <div class="ni-note-c">本版新增 WiFi 休眠自动断网：息屏且无客户端满设定分钟，自动关闭 WiFi 与移动数据，亮屏或接入 USB 立即恢复；息屏时轮询自动降频，安装完成后更新桥自动重载。</div>
     </div>
     <div class="ni-btns">
       <button class="ni-btn pri" id="ni_go">一键在线安装</button>
