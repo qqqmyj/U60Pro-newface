@@ -5,7 +5,7 @@
 在保留官方屏幕程序的前提下，通过脚本、静态页面与增量补丁给设备加上一整套新界面和工具：
 信号/流量监控、Wi-Fi 中继、广告拦截、内网穿透面板、Mihomo 控制、定时与能耗管理等等。
 
-- 版本：`v0.4.5`（见 [VERSION](VERSION)；变更记录见 [VERSION-NOTE.txt](VERSION-NOTE.txt)）
+- 版本：`v0.4.6`（见 [VERSION](VERSION)；变更记录见 [VERSION-NOTE.txt](VERSION-NOTE.txt)）
 - 许可证：MIT（见 [LICENSE](LICENSE)）
 - 目标设备：中兴 U60 Pro（`MU5250`，Android 侧无关，设备端为 OpenWrt 风格嵌入式 Linux）
 
@@ -34,6 +34,7 @@ sh install.sh --with-binary                # 同时替换屏幕二进制（默�
 - 设备管理：SIM 槽位、IMEI、工作模式、电源、屏幕与锁屏小组件
 - 系统：关于本机、应用与插件、日志、AT 指令
 - 广告拦截、Mihomo 免流、中兴云控解除、查找设备等扩展子页
+- 电源菜单：长按电源键底部新增「重启至 OpenWrt」（设备上装有 openwrt-Mu5250 / `/data/openwrt-custom` 时生效，点一下即执行 `u60-bootctl persistent && reboot`）
 
 界面是纯静态 HTML + CSS，模板占位符由屏幕程序渲染，不依赖浏览器引擎。
 

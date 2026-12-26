@@ -326,7 +326,7 @@ fi
 # 版本号优先取包根 VERSION（整包安装不会再因安装器写死而回退旧号），
 # 仅从源码包运行（SELF_INSTALLED=0）时读取；设备自装器运行则用兜底值，
 # 避免把设备上 $D/VERSION 的旧号当成本次安装版本。
-VER=v0.4.5
+VER=v0.4.6
 if [ "$SELF_INSTALLED" = "0" ] && [ -f "$SRC/VERSION" ]; then
     _pv=$(head -n1 "$SRC/VERSION" 2>/dev/null | tr -d ' \r\n\t')
     case "$_pv" in v[0-9]*) VER="$_pv" ;; esac

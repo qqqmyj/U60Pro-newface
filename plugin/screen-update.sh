@@ -577,6 +577,30 @@ factory_reset_click() {
     return 0
 }
 
+# ── 重启至 OpenWrt（原厂系统 → /data/openwrt-custom 的 OpenWrt）──────────────
+# 长按电源菜单里的「重启至 OpenWrt」按钮 href=act:owrt:go；屏幕程序只把点击写进
+# /tmp/u60pro-devui.log，由本脚本监听到后执行（与 openwrt-Mu5250 的
+# `u60-bootctl persistent && reboot` 等价）。没装 OpenWrt 时（找不到 bootctl）只记日志，不动设备。
+OWRT_CTL=/data/openwrt-custom/bin/u60-bootctl
+OWRT_BASE=/data/openwrt-custom
+owrt_switch() {
+    if [ ! -x "$OWRT_CTL" ]; then
+        say "owrt: $OWRT_CTL not found, skip"
+        return 0
+    fi
+    say "owrt: persistent + reboot"
+    if ! "$OWRT_CTL" persistent >> "$PLOG" 2>&1; then
+        # 与 native-screen stock_hook.c 的兜底一致：bootctl 异常时直接写状态文件
+        rm -f "$OWRT_BASE/DISABLE" "$OWRT_BASE/state/poweroff_charger_once" 2>/dev/null
+        mkdir -p "$OWRT_BASE/state" 2>/dev/null
+        echo 0 > "$OWRT_BASE/state/boot_fail_count" 2>/dev/null
+        echo persistent > "$OWRT_BASE/state/boot_mode" 2>/dev/null
+        say "owrt: bootctl failed, wrote state directly"
+    fi
+    sync
+    ( sleep 1; /sbin/reboot 2>/dev/null || reboot 2>/dev/null || /sbin/reboot -f ) >/dev/null 2>&1 &
+}
+
 quick_check() {
     [ -f "$ST" ] || return 0
     _age=$(( $(date +%s) - $(stat -c %Y "$ST" 2>/dev/null || echo 0) ))
@@ -615,12 +639,13 @@ run() {
                 #  2) 日志里是 act=act:nfup:go（act= 前缀 + href 原值）
                 # v0.3.8.53：同时匹配 act:nfup:* 与 act:nfreset:*
                 hit=$(tail -c +$((off + 1)) "$LOG" 2>/dev/null \
-                      | grep -o -e 'act:nfup:[a-z]*' -e 'act:nfreset:[a-z]*' | tail -n 1)
+                      | grep -o -e 'act:nfup:[a-z]*' -e 'act:nfreset:[a-z]*' -e 'act:owrt:[a-z]*' | tail -n 1)
                 off=$sz
                 case "${hit:-}" in
                     act:nfup:go)         say "tap go";    online_update ;;
                     act:nfup:local)      say "tap local"; local_update ;;
                     act:nfreset:confirm) say "tap factory"; factory_reset_click ;;
+                    act:owrt:go)         say "tap owrt";   owrt_switch ;;
                     *) : ;;
                 esac
             fi

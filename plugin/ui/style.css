@@ -913,6 +913,10 @@ body.mo { background: transparent; }
 .light .sheet .shs { color: #5b6472; }   /* 浅色底上 #9aa3b0 太淡 */
 .pwb2.armed.off { background: #ff6a52; color: #fff; }
 .pwb2.armed.reb { background: #f0c250; color: #1b1400; }
+.pwo { margin-top: 10px; }
+.owrt { display: block; box-sizing: border-box; height: 46px; line-height: 46px; border-radius: 16px; text-align: center; font-size: 15px; }
+.dark .owrt  { background: rgba(88,166,255,.16); color: #b9dcff; }
+.light .owrt { background: rgba(37,99,235,.10); color: #1f4fbf; }
 .u { font-family: sans-serif; font-size: 12px; margin-left: 2px; color: inherit; opacity: .55; }
 body.light .u { color: #5d6673; }
 a.kv { color: inherit; }
